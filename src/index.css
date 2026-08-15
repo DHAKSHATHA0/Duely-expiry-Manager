@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --navy-bg: #0C1322;
+    --cream-card: #F5F1E3;
+    --gold-action: #D4AF37;
+  }
+
+  body {
+    background-color: #0C1322;
+    color: #F5F1E3;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-serif {
+    font-family: 'Playfair Display', Georgia, serif;
+  }
+
+  .font-editorial {
+    font-family: 'Instrument Serif', 'Playfair Display', Georgia, serif;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0C1322;
+}
+::-webkit-scrollbar-thumb {
+  background: #232E42;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #D4AF37;
+}
+
+/* Custom Utilities for Modern-Vintage Concierge aesthetic */
+.cream-card {
+  background-color: #F5F1E3;
+  color: #0C1322;
+  border-radius: 28px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gold-btn {
+  background-color: #D4AF37;
+  color: #0C1322;
+  font-weight: 700;
+  border-radius: 9999px;
+  transition: all 0.2s ease;
+}
+
+.gold-btn:hover {
+  background-color: #C29F2D;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 25px -4px rgba(212, 175, 55, 0.4);
+}
+
+.navy-card {
+  background-color: #131C30;
+  border: 1px solid #232E42;
+  border-radius: 24px;
+}
+
+.eyebrow {
+  color: #D4AF37;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
