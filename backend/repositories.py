@@ -1,7 +1,11 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import desc, or_, func
-from models import UserModel, ServiceModel, NotificationModel, ActivityModel, DashboardSnapshotModel
-from typing import List, Optional
+from sqlalchemy import desc, or_, func, and_
+from models import (
+    UserModel, ServiceModel, NotificationModel, ActivityModel, DashboardSnapshotModel,
+    CategoryModel, SubcategoryModel, ProviderModel, PlanModel, PlanSourceModel,
+    PlanBenefitModel, PlanAvailabilityModel, UserServiceModel
+)
+from typing import List, Optional, Dict, Any
 import uuid
 import logging
 import os

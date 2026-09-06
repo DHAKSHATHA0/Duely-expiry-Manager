@@ -300,5 +300,38 @@ export const api = {
     } catch (e) {
       return null;
     }
+  },
+
+  // AI Assistant Concierge API Endpoints
+  sendAIChatMessage: async (query: string): Promise<{ answer: string; type: string; data?: any } | null> => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/ai/chat`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ query })
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) {
+      return null;
+    }
+  },
+
+  sendAIChatImage: async (file: File, prompt?: string): Promise<{ answer: string; document_metadata?: any } | null> => {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (prompt) formData.append('prompt', prompt);
+      const res = await fetch(`${API_BASE_URL}/ai/chat-with-image`, {
+        method: 'POST',
+        headers: getAuthHeaders(false),
+        body: formData
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) {
+      return null;
+    }
   }
 };
+

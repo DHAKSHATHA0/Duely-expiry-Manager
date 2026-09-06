@@ -32,6 +32,7 @@ from services.ocr_engine import process_document_text
 from orchestrator_agent import orchestrator
 from search_agent import search_agent
 from navigation_search_agent import navigation_search_agent
+from services.ai_chat_service import AIChatService
 
 SECRET_KEY = os.getenv("DUELY_SECRET_KEY", "duely-dev-secret-change-me")
 TOKEN_TTL_SECONDS = int(os.getenv("DUELY_TOKEN_TTL_SECONDS", str(60 * 60 * 24 * 7)))
@@ -75,11 +76,18 @@ app = FastAPI(
 # Enable CORS for Vite React frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 
 def hash_password(password: str) -> str:
@@ -259,16 +267,6 @@ def google_auth_callback(
     user_name = user_info.get("name") or user_email.split("@")[0]
     avatar_url = user_info.get("picture")
 
-    existing_user = UserRepository.get_by_email(db, user_email)
-    if auth_mode == "signup":
-        if existing_user:
-            return redirect_error("This Google account already has a Duely account. Please sign in instead.")
-    else:
-        if not existing_user:
-            return redirect_error("No Duely account was found for this Google account. Please create an account first.")
-        if existing_user.auth_provider and existing_user.auth_provider != "google" and not existing_user.google_id:
-            return redirect_error("This email is already linked to email/password sign-in. Use the sign-in form instead.")
-
     db_user = UserRepository.get_or_create_google_user(
         db=db,
         google_id=google_id,
@@ -365,7 +363,16 @@ def register_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
 def login_user(payload: schemas.UserLoginRequest, db: Session = Depends(get_db)):
     email = normalize_email(payload.email)
     db_user = UserRepository.get_by_email(db, email)
-    if not db_user or not verify_password(payload.password, db_user.password_hash):
+    if not db_user:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+
+    if not db_user.password_hash:
+        raise HTTPException(
+            status_code=401,
+            detail="This account was created using Google Sign-In. Please click 'Continue with Google' to sign in."
+        )
+
+    if not verify_password(payload.password, db_user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
     token = create_access_token(db_user.id)
@@ -490,6 +497,37 @@ async def scan_document(file: UploadFile = File(...)):
 @app.get("/api/notifications", response_model=list[schemas.NotificationResponse])
 def get_notifications(db: Session = Depends(get_db), current_user: models.UserModel = Depends(get_current_user)):
     return NotificationRepository.get_user_notifications(db, current_user.id)
+
+# 8. AI Assistant Concierge Chat Endpoints
+@app.post("/api/ai/chat", response_model=schemas.AIChatResponse)
+def ai_chat(
+    req: schemas.AIChatRequest,
+    db: Session = Depends(get_db),
+    current_user: models.UserModel = Depends(get_current_user)
+):
+    res = AIChatService.generate_chat_response(
+        query=req.query,
+        user_id=current_user.id,
+        db=db
+    )
+    return res
+
+@app.post("/api/ai/chat-with-image", response_model=schemas.AIChatResponse)
+async def ai_chat_with_image(
+    file: UploadFile = File(...),
+    prompt: Optional[str] = Form(default=None),
+    db: Session = Depends(get_db),
+    current_user: models.UserModel = Depends(get_current_user)
+):
+    contents = await file.read()
+    res = AIChatService.process_chat_image(
+        contents=contents,
+        filename=file.filename,
+        user_prompt=prompt,
+        user_id=current_user.id,
+        db=db
+    )
+    return res
 
 if __name__ == "__main__":
     import uvicorn
